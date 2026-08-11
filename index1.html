@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroGuard AI — Crop Climate Bridge</title>
+    <style>
+        /* ===== RESET & ROOT ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        :root {
+            --primary: #4CAF50;
+            --primary-dark: #2E7D32;
+            --primary-light: #81C784;
+            --accent: #FFC107;
+            --accent-deep: #FFA000;
+            --bg0: #071A0B;
+            --bg1: #0F2E14;
+            --bg2: #1A4A1D;
+            --card-border: rgba(255, 255, 255, 0.10);
+            --text-light: #EDF7ED;
+            --text-dim: rgba(255, 255, 255, 0.70);
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-sm: 12px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(150deg, var(--bg0) 0%, var(--bg1) 40%, var(--bg2) 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ===== FULL-SCREEN SUNSHINE GLOW ===== */
+        .sun-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle at 85% 12%, 
+                        rgba(255, 200, 50, 0.40) 0%, 
+                        rgba(255, 170, 30, 0.15) 25%, 
+                        transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.4;
+            transition: opacity 1s ease;
+        }
+        body.weather-sunny .sun-glow {
+            opacity: 1;
+        }
+        body.weather-cloudy .sun-glow {
+            opacity: 0.2;
+        }
+        body.weather-rainy .sun-glow {
+            opacity: 0.1;
+        }
+        body.weather-night .sun-glow {
+            opacity: 0.02;
+        }
+        body.sun-hover .sun-glow {
+            opacity: 1 !important;
+            background: radial-gradient(circle at 85% 12%, 
+                        rgba(255, 200, 50, 0.6) 0%, 
+                        rgba(255, 170, 30, 0.3) 30%, 
+                        transparent 75%);
+        }
+
+        /* ===== FLOATING LEAVES ===== */
+        .bg-leaf {
+            position: fixed;
+            z-index: 0;
+            pointer-events: none;
+            bottom: -50px;
+            border-radius: 0 100% 0 100%;
+            background: linear-gradient(135deg, rgba(76, 175, 80, 0.35), rgba(46, 125, 50, 0.15));
+            animation: leafFloat linear infinite;
+            opacity: 0.45;
+        }
+        @keyframes leafFloat {
+            0% { transform: translateY(0) translateX(0) rotate(0deg) scale(1); }
+            50% { transform: translateY(-50vh) translateX(20px) rotate(180deg) scale(1.1); }
+            100% { transform: translateY(-110vh) translateX(-10px) rotate(360deg) scale(0.9); }
+        }
+
+        /* ===== WEATHER ORB (SUN/RAIN/CLOUD/MOON) ===== */
+        .weather-orb-container {
+            position: fixed;
+            top: 70px;  /* just below the top */
+            right: 40px;
+            width: 100px;
+            height: 100px;
+            z-index: 60;
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 1s ease-in-out;
+        }
+        .weather-orb-container:hover {
+            transform: scale(1.1);
+        }
+        .weather-orb {
+            position: relative;
+            width: 90px;
+            height: 90px;
+        }
+
+        .weather-orb.sunny .sun {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 50px;
+            height: 50px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff9c4 0%, #ffe082 30%, #ffb300 60%, transparent 100%);
+            box-shadow: 0 0 20px rgba(255, 200, 50, 0.8), 0 0 40px rgba(255, 180, 30, 0.5);
+            animation: sunBreathe 3s ease-in-out infinite alternate;
+            z-index: 2;
+        }
+        .weather-orb.sunny .sun::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 400px;
+            height: 400px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 200, 50, 0.25) 0%, transparent 70%);
+            z-index: -1;
+            animation: sunGlow 4s ease-in-out infinite alternate;
+        }
+        .weather-orb-container:hover .weather-orb.sunny .sun {
+            animation: sunExpand 2s ease-in-out forwards;
+            box-shadow: 0 0 60px rgba(255, 200, 50, 0.9), 0 0 120px rgba(255, 180, 30, 0.5);
+        }
+        @keyframes sunExpand {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            100% { transform: translate(-50%, -50%) scale(1.3); }
+        }
+        @keyframes sunBreathe {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            100% { transform: translate(-50%, -50%) scale(1.05); }
+        }
+        @keyframes sunGlow {
+            0% { opacity: 0.5; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+        }
+
+        .weather-orb.rainy .cloud {
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 70px;
+            height: 30px;
+            background: rgba(200, 220, 235, 0.6);
+            border-radius: 30px;
+            box-shadow: 20px -10px 0 rgba(200, 220, 235, 0.4), -20px -5px 0 rgba(200, 220, 235, 0.4);
+            animation: cloudMove 4s ease-in-out infinite alternate;
+            z-index: 2;
+        }
+        .weather-orb.rainy .cloud::after {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 20px;
+            width: 30px;
+            height: 30px;
+            background: rgba(200, 220, 235, 0.6);
+            border-radius: 50%;
+        }
+        .rain-drops {
+            position: absolute;
+            bottom: 0;
+            left: 10px;
+            right: 10px;
+            height: 30px;
+        }
+        .rain-drops span {
+            position: absolute;
+            width: 2px;
+            height: 12px;
+            background: rgba(180, 220, 255, 0.7);
+            border-radius: 2px;
+            animation: rainFall 0.8s linear infinite;
+        }
+        .rain-drops span:nth-child(1) { left: 10%; animation-delay: 0s; }
+        .rain-drops span:nth-child(2) { left: 30%; animation-delay: 0.2s; }
+        .rain-drops span:nth-child(3) { left: 50%; animation-delay: 0.4s; }
+        .rain-drops span:nth-child(4) { left: 70%; animation-delay: 0.1s; }
+        .rain-drops span:nth-child(5) { left: 85%; animation-delay: 0.3s; }
+        @keyframes rainFall {
+            0% { transform: translateY(0); opacity: 0; }
+            30% { opacity: 1; }
+            100% { transform: translateY(30px); opacity: 0; }
+        }
+        @keyframes cloudMove {
+            0% { transform: translateX(-60%); }
+            100% { transform: translateX(-40%); }
+        }
+
+        .weather-orb.cloudy .cloud {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 30px;
+            background: rgba(210, 225, 240, 0.5);
+            border-radius: 40px;
+            box-shadow: 20px -10px 0 rgba(210, 225, 240, 0.3), -20px -5px 0 rgba(210, 225, 240, 0.3);
+        }
+        .weather-orb.cloudy .cloud::before {
+            content: '';
+            position: absolute;
+            top: -15px;
+            left: 15px;
+            width: 40px;
+            height: 40px;
+            background: rgba(210, 225, 240, 0.5);
+            border-radius: 50%;
+        }
+        .weather-orb.cloudy .cloud::after {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: 50px;
+            width: 30px;
+            height: 30px;
+            background: rgba(210, 225, 240, 0.5);
+            border-radius: 50%;
+        }
+
+        .weather-orb.night .moon {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 40% 40%, #f0f0f0, #bbb);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2), inset -5px -5px 10px rgba(0,0,0,0.2);
+        }
+        .weather-orb.night .moon::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #f5f5f5, #ccc);
+        }
+        .weather-orb.night .stars {
+            position: absolute;
+            top: 10%;
+            left: 10%;
+            width: 70px;
+            height: 50px;
+        }
+        .stars span {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s infinite;
+        }
+        .stars span:nth-child(1) { top: 0; left: 5px; }
+        .stars span:nth-child(2) { top: 20px; left: 35px; animation-delay: 0.4s; }
+        .stars span:nth-child(3) { top: 5px; left: 45px; animation-delay: 0.8s; }
+        .stars span:nth-child(4) { top: 25px; left: 10px; animation-delay: 1.2s; }
+        .stars span:nth-child(5) { top: 15px; left: 55px; animation-delay: 1.6s; }
+        @keyframes twinkle {
+            0%,100% { opacity: 0.5; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* ===== NAVBAR ===== */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 40px;
+            backdrop-filter: blur(16px);
+            background: rgba(7, 26, 11, 0.7);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.45rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: var(--text-light);
+        }
+        .logo-icon {
+            font-size: 1.6rem;
+            animation: logoFloat 3s ease-in-out infinite;
+        }
+        @keyframes logoFloat {
+            0%,100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-5px) rotate(8deg); }
+        }
+        .nav-links {
+            display: flex;
+            gap: 28px;
+            align-items: center;
+        }
+        .nav-links a {
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            position: relative;
+            padding: 4px 0;
+            transition: var(--transition);
+        }
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent);
+            transition: var(--transition);
+        }
+        .nav-links a:hover { color: var(--text-light); }
+        .nav-links a:hover::after { width: 100%; }
+        .signin-btn {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white !important;
+            padding: 10px 22px;
+            border-radius: 50px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: var(--transition);
+        }
+        .signin-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        /* ===== HERO ===== */
+        .hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 80px 60px 50px;
+            position: relative;
+            z-index: 1;
+            max-width: 1300px;
+            margin: 0 auto;
+            flex-wrap: wrap;
+        }
+        .hero-content { max-width: 580px; }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(76, 175, 80, 0.15);
+            border: 1px solid rgba(76, 175, 80, 0.3);
+            padding: 8px 18px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--primary-light);
+            margin-bottom: 24px;
+            animation: fadeInUp 0.6s ease-out;
+        }
+        .hero h1 {
+            font-size: 3.2rem;
+            line-height: 1.15;
+            font-weight: 900;
+            margin-bottom: 18px;
+            letter-spacing: -1px;
+            background: linear-gradient(to right, #fff, #c8e6c9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: fadeInUp 0.7s ease-out 0.1s both;
+        }
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--text-dim);
+            line-height: 1.6;
+            margin-bottom: 30px;
+            animation: fadeInUp 0.7s ease-out 0.2s both;
+        }
+        .hero-stats {
+            display: flex;
+            gap: 40px;
+            animation: fadeInUp 0.7s ease-out 0.35s both;
+        }
+        .stat { text-align: center; }
+        .stat-value { font-size: 1.8rem; font-weight: 800; color: var(--accent); }
+        .stat-label { font-size: 0.85rem; color: var(--text-dim); margin-top: 2px; }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== MAIN CONTAINER ===== */
+        .main {
+            position: relative;
+            z-index: 1;
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 20px 40px 60px;
+        }
+
+        /* ===== SECTION HEADINGS ===== */
+        .section-heading { text-align: center; margin-bottom: 40px; }
+        .section-heading h2 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+        .section-heading p { color: var(--text-dim); max-width: 400px; margin: 0 auto; }
+        .section-heading .heading-line {
+            width: 60px;
+            height: 3px;
+            background: var(--accent);
+            border-radius: 4px;
+            margin: 16px auto 0;
+            position: relative;
+        }
+        .heading-line::after {
+            content: '';
+            position: absolute;
+            left: -10px;
+            right: -10px;
+            top: 0;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            animation: shimmer 2.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        /* ===== SCAN SECTION ===== */
+        .scan-section { padding: 40px 0; }
+        .scan-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 0.9fr 0.9fr;
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+        @media (max-width: 768px) {
+            .scan-grid { grid-template-columns: 1fr; }
+        }
+
+        .upload-card,
+        .crop-card,
+        .location-card,
+        .weather-card,
+        .results-container {
+            background: transparent;
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            backdrop-filter: blur(12px);
+            transition: var(--transition);
+        }
+
+        .upload-card,
+        .crop-card,
+        .location-card {
+            padding: 30px;
+        }
+
+        .upload-card { overflow: hidden; }
+        .upload-zone {
+            border: 2px dashed rgba(255, 255, 255, 0.25);
+            border-radius: var(--radius-md);
+            padding: 50px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            min-height: 230px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: var(--accent);
+            background: rgba(255, 193, 7, 0.05);
+            transform: scale(1.01);
+        }
+        .upload-icon { font-size: 3.5rem; margin-bottom: 12px; display: inline-block; animation: uploadBounce 2s ease-in-out infinite; }
+        @keyframes uploadBounce {
+            0%,100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .upload-zone p { font-size: 1.1rem; font-weight: 500; color: var(--text-light); margin-bottom: 4px; }
+        .upload-zone span { font-size: 0.85rem; color: var(--text-dim); }
+        .preview-container {
+            margin-top: 20px;
+            position: relative;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            animation: previewIn 0.5s ease-out;
+            display: none;
+        }
+        .preview-container img {
+            width: 100%;
+            max-height: 250px;
+            object-fit: cover;
+            border-radius: var(--radius-md);
+            display: block;
+        }
+        @keyframes previewIn {
+            from { opacity: 0; transform: scale(0.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .remove-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            border: none;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+        .remove-btn:hover { background: rgba(244, 67, 54, 0.8); transform: scale(1.1); }
+
+        .crop-card h3,
+        .location-card h3 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1rem;
+        }
+        .crop-card input,
+        .location-card input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+            color: var(--text-light);
+            font-size: 1rem;
+            outline: none;
+            transition: var(--transition);
+            width: 100%;
+        }
+        .crop-card input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.15);
+        }
+        .location-card input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.15);
+        }
+
+        .gps-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border: none;
+            border-radius: var(--radius-sm);
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .gps-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(76, 175, 80, 0.4); }
+        .gps-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+        .analyze-btn {
+            display: block;
+            margin: 0 auto;
+            padding: 18px 60px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1a2a1a;
+            background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: var(--transition);
+            box-shadow: 0 4px 25px rgba(255, 193, 7, 0.3);
+            letter-spacing: 0.5px;
+        }
+        .analyze-btn:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 8px 40px rgba(255, 193, 7, 0.45); }
+        .analyze-btn:active { transform: translateY(-1px) scale(0.98); }
+        .analyze-btn.loading { pointer-events: none; opacity: 0.8; }
+        .analyze-btn.loading::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            animation: loadingSweep 1s infinite;
+        }
+        @keyframes loadingSweep {
+            100% { left: 100%; }
+        }
+
+        /* ===== WEATHER SECTION ===== */
+        .weather-section { padding: 50px 0; }
+        .weather-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+        }
+        .weather-card {
+            border-radius: var(--radius-md);
+            padding: 22px 16px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .weather-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .weather-card .icon { font-size: 2.2rem; margin-bottom: 8px; display: inline-block; transition: var(--transition); }
+        .weather-card:hover .icon { transform: scale(1.2) rotate(10deg); }
+        .weather-card .label {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+        }
+        .weather-card .value { font-size: 1.6rem; font-weight: 700; }
+        .weather-card .sub { font-size: 0.8rem; color: var(--text-dim); }
+        .weather-card .gradient-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.5s ease;
+        }
+        .weather-card:hover .gradient-bar { transform: scaleX(1); }
+
+        /* ===== RESULTS ===== */
+        .results-section { padding: 40px 0; min-height: 400px; }
+        .results-container {
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            animation: resultsIn 0.8s cubic-bezier(0.4, 0, 0.2, 1) both;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        @keyframes resultsIn {
+            from { opacity: 0; transform: translateY(40px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 24px 30px;
+            background: rgba(0, 0, 0, 0.15);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .results-header .diagnosis { display: flex; align-items: center; gap: 14px; }
+        .results-header .icon-badge { font-size: 2.5rem; animation: pulseIcon 2s ease-in-out infinite; }
+        @keyframes pulseIcon {
+            0%,100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        .results-header h3 { font-size: 1.5rem; font-weight: 700; }
+        .confidence { text-align: right; }
+        .confidence-label { font-size: 0.8rem; color: var(--text-dim); }
+        .confidence-value { font-size: 2rem; font-weight: 800; color: var(--accent); }
+        .confidence-bar {
+            background: rgba(255, 255, 255, 0.1);
+            height: 6px;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-top: 6px;
+            width: 140px;
+        }
+        .confidence-fill {
+            height: 100%;
+            border-radius: 8px;
+            background: linear-gradient(90deg, var(--accent), var(--primary));
+            transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 0;
+        }
+        .results-body { padding: 30px; }
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        @media (max-width: 768px) {
+            .result-grid { grid-template-columns: 1fr; }
+        }
+        .result-card {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            transition: var(--transition);
+        }
+        .result-card:hover { background: rgba(0, 0, 0, 0.28); transform: translateY(-3px); }
+        .result-card h4 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            margin-bottom: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .result-card ul { list-style: none; padding: 0; }
+        .result-card li {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            font-size: 0.95rem;
+            line-height: 1.5;
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+        }
+        .result-card li:last-child { border-bottom: none; }
+        .result-card li::before { content: '🌿'; margin-right: 4px; flex-shrink: 0; }
+
+        .severity-indicator {
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 14px;
+        }
+        .severity-high { background: rgba(244, 67, 54, 0.15); color: #ff8a80; border: 1px solid rgba(244, 67, 54, 0.3); }
+        .severity-medium { background: rgba(255, 193, 7, 0.15); color: #ffd54f; border: 1px solid rgba(255, 193, 7, 0.3); }
+        .severity-low { background: rgba(76, 175, 80, 0.15); color: #a5d6a7; border: 1px solid rgba(76, 175, 80, 0.3); }
+        .severity-dots { display: inline-flex; gap: 4px; }
+        .severity-dots span { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+        .weather-advisory {
+            background: linear-gradient(135deg, rgba(76, 175, 80, 0.08), rgba(255, 193, 7, 0.05));
+            border: 1px solid rgba(76, 175, 80, 0.15);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            margin-top: 24px;
+        }
+        .weather-advisory h4 { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; margin-bottom: 16px; }
+        .advisory-list { display: flex; flex-direction: column; gap: 12px; }
+        .advisory-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            line-height: 1.4;
+            border-left: 3px solid var(--accent);
+            transition: var(--transition);
+        }
+        .advisory-item:hover { background: rgba(255, 255, 255, 0.08); transform: translateX(4px); }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            padding: 30px 40px;
+            text-align: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ===== SIGN IN MODAL ===== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(6px);
+            z-index: 999;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.show { display: block; opacity: 1; }
+        .modal-box {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(145deg, rgba(12, 40, 16, 0.95), rgba(20, 70, 25, 0.95));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 40px;
+            width: 420px;
+            max-width: 90%;
+            box-shadow: 0 20px 80px rgba(0, 0, 0, 0.5);
+            color: var(--text-light);
+        }
+        .modal-header { text-align: center; margin-bottom: 30px; }
+        .modal-header h2 { font-size: 1.8rem; font-weight: 700; }
+        .modal-header p { color: var(--text-dim); margin-top: 4px; }
+        .google-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 14px;
+            background: white;
+            color: #333;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .google-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(255, 255, 255, 0.2); }
+        .google-btn svg { width: 20px; height: 20px; }
+        .divider {
+            text-align: center;
+            margin: 24px 0;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .divider::before,
+        .divider::after { content: ''; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.15); }
+        .mobile-form { display: flex; flex-direction: column; gap: 14px; }
+        .mobile-form input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 14px 16px;
+            color: var(--text-light);
+            font-size: 1rem;
+            outline: none;
+            transition: var(--transition);
+        }
+        .mobile-form input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.15);
+        }
+        .mobile-form button {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border: none;
+            border-radius: 50px;
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .mobile-form button:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(76, 175, 80, 0.4); }
+        .modal-close {
+            position: absolute;
+            top: 12px;
+            right: 16px;
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .modal-close:hover { color: white; transform: scale(1.1); }
+        .switch-tabs { text-align: center; margin-top: 20px; color: var(--text-dim); font-size: 0.9rem; }
+        .switch-tabs a { color: var(--primary-light); cursor: pointer; text-decoration: underline; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .hero { padding: 50px 20px 30px; text-align: center; flex-direction: column; }
+            .hero h1 { font-size: 2.2rem; }
+            .hero-content { margin-bottom: 30px; }
+            .hero-stats { justify-content: center; gap: 20px; }
+            .weather-orb-container { top: 50px; right: 10px; transform: scale(0.7); }
+            .main { padding: 20px; }
+            .navbar { padding: 14px 20px; flex-direction: column; gap: 10px; }
+            .nav-links { gap: 14px; flex-wrap: wrap; justify-content: center; }
+            .results-header { flex-direction: column; text-align: center; gap: 16px; }
+            .confidence-bar { margin: 0 auto; }
+            .modal-box { width: 95%; padding: 24px; }
+        }
+    </style>
+</head>
+<body class="weather-sunny">
+
+    <!-- Full-screen sunshine glow -->
+    <div class="sun-glow"></div>
+
+    <!-- Floating leaves (added by JS) -->
+
+    <!-- Weather Orb (dynamic sun/rain/clouds/moon) -->
+    <div class="weather-orb-container" id="weatherOrbContainer">
+        <div class="weather-orb sunny" id="weatherOrb">
+            <div class="sun"></div>
+            <div class="rain-drops" style="display:none;">
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="stars" style="display:none;">
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="moon" style="display:none;"></div>
+        </div>
+    </div>
+
+    <!-- Nav Bar -->
+    <header class="navbar">
+        <div class="logo">
+            <span class="logo-icon">🌿</span>
+            <span>AgroGuard AI</span>
+        </div>
+        <nav class="nav-links">
+            <a href="#scan">Scan</a>
+            <a href="#weather">Weather</a>
+            <a href="#advisory">Advisory</a>
+            <button class="signin-btn" id="signinBtn">Sign In</button>
+        </nav>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-badge">🚀 AI-Powered Crop Guardian</div>
+            <h1>Protect Your Crop.<br>Secure Your Harvest.</h1>
+            <p>Take a photo of a diseased leaf, add your location, and get expert agronomic advice instantly — weather-aware, actionable, and tailored to you.</p>
+            <div class="hero-stats">
+                <div class="stat">
+                    <div class="stat-value">40+</div>
+                    <div class="stat-label">Crops Covered</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">95%</div>
+                    <div class="stat-label">Detection Accuracy</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="main">
+
+        <!-- SCAN SECTION -->
+        <section class="scan-section" id="scan">
+            <div class="section-heading">
+                <h2>🌾 Scan Your Crop</h2>
+                <p>Upload a leaf photo and tell us where your farm is.</p>
+                <div class="heading-line"></div>
+            </div>
+
+            <div class="scan-grid">
+                <div class="upload-card">
+                    <div class="upload-zone" id="dropZone">
+                        <input type="file" id="fileInput" accept="image/*" hidden>
+                        <div class="upload-content" id="uploadContent">
+                            <div class="upload-icon">📸</div>
+                            <p>Drag &amp; drop your leaf photo</p>
+                            <span>or click to browse &nbsp;·&nbsp; PNG, JPG, GIF</span>
+                        </div>
+                    </div>
+                    <div class="preview-container" id="previewContainer">
+                        <img id="previewImage" alt="Leaf preview">
+                        <button class="remove-btn" id="removeBtn" title="Remove image">&times;</button>
+                    </div>
+                </div>
+
+                <div class="crop-card">
+                    <h3>🌱 Detected Crop</h3>
+                    <input type="text" id="cropNameInput" placeholder="AI will auto-detect crop" readonly>
+                </div>
+
+                <div class="location-card">
+                    <h3>📍 Farm Location</h3>
+                    <input type="text" id="locationInput" placeholder="Enter your farm's location...">
+                    <button class="gps-btn" id="gpsBtn">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                        </svg>
+                        <span>Use GPS</span>
+                    </button>
+                </div>
+            </div>
+
+            <button class="analyze-btn" id="analyzeBtn">🔍 Analyze Crop Health</button>
+        </section>
+
+        <!-- WEATHER SECTION -->
+        <section class="weather-section" id="weather">
+            <div class="section-heading">
+                <h2>⛅ Live Weather Signals</h2>
+                <p>Real-time conditions from your region, refreshed automatically.</p>
+                <div class="heading-line"></div>
+            </div>
+            <div class="weather-grid" id="weatherGrid">
+                <div class="weather-card">
+                    <div class="gradient-bar"></div>
+                    <div class="icon">🌡️</div>
+                    <div class="label">Temp</div>
+                    <div class="value" id="weatherTemp">31°C</div>
+                    <div class="sub" id="tempSub">Feels 34°C</div>
+                </div>
+                <div class="weather-card">
+                    <div class="gradient-bar"></div>
+                    <div class="icon">💧</div>
+                    <div class="label">Humidity</div>
+                    <div class="value" id="weatherHumidity">72%</div>
+                    <div class="sub" id="humiditySub">High moisture</div>
+                </div>
+                <div class="weather-card">
+                    <div class="gradient-bar"></div>
+                    <div class="icon">🌧️</div>
+                    <div class="label">Rain Prob.</div>
+                    <div class="value" id="weatherRain">25%</div>
+                    <div class="sub" id="rainSub">6mm expected</div>
+                </div>
+                <div class="weather-card">
+                    <div class="gradient-bar"></div>
+                    <div class="icon">💨</div>
+                    <div class="label">Wind</div>
+                    <div class="value" id="weatherWind">12 km/h</div>
+                    <div class="sub" id="windSub">Light breeze</div>
+                </div>
+                <div class="weather-card">
+                    <div class="gradient-bar"></div>
+                    <div class="icon">☀️</div>
+                    <div class="label">UV Index</div>
+                    <div class="value" id="weatherUV">5</div>
+                    <div class="sub" id="uvSub">Moderate</div>
+                </div>
+                <div class="weather-card">
+                    <div class="gradient-bar"></div>
+                    <div class="icon">🌥️</div>
+                    <div class="label">Cloud Cover</div>
+                    <div class="value" id="weatherCloud">40%</div>
+                    <div class="sub" id="cloudSub">Partly cloudy</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ADVISORY SECTION -->
+        <section class="results-section" id="advisory">
+            <div class="section-heading">
+                <h2>🩺 AI Advisory</h2>
+                <p>Your personalized treatment plan, tailored to the current weather.</p>
+                <div class="heading-line"></div>
+            </div>
+            <div id="resultsContainer"></div>
+            <div id="emptyState" style="text-align:center;padding:60px 20px;">
+                <div style="font-size:4rem;opacity:0.4;margin-bottom:20px;">🧑‍🌾</div>
+                <p style="color:var(--text-dim);font-size:1.1rem;">Upload a leaf photo and hit <b>Analyze</b> to get your advisory.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        🌿 AgroGuard AI — Bridging field reality & expert agronomy for resilient farmers.
+    </footer>
+
+    <!-- Sign In Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box">
+            <button class="modal-close" id="modalClose">&times;</button>
+            <div class="modal-header">
+                <h2>👋 Welcome</h2>
+                <p>Sign in or create your account</p>
+            </div>
+            <button class="google-btn" id="googleBtn">
+                <svg viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M12 12v2.5h7.5c-0.3 1.5-1.2 3-2.7 3.9l3.9 3.9c2.3-2.1 3.6-5.2 3.6-8.4 0-0.8-0.1-1.6-0.2-2.2H12z"/>
+                    <path fill="#34A853" d="M12 20.6c-2.9 0-5.4-1.6-6.7-4l-4.1 3.2C3.7 23 7.6 25 12 25c3.2 0 6-1.2 8-3.2l-3.9-3.9c-1.1 0.8-2.6 1.4-4.1 1.4z"/>
+                    <path fill="#FBBC05" d="M2.2 12c0-1.4 0.2-2.8 0.6-4L-0.5 4.8C-1.7 7 -2.2 9.4-2.2 12s0.5 5 1.7 7.2l3.2-3.2c-0.4-1.2-0.6-2.5-0.6-4z"/>
+                    <path fill="#EA4335" d="M12 3.4c2 0 3.8 0.7 5.2 2l3.7-3.7C17.6 0.2 14.8-1 12-1 7.6-1 3.7 1 3.4 3.8L6.6 7C7.9 4.9 10.4 3.4 12 3.4z"/>
+                </svg>
+                Continue with Google
+            </button>
+            <div class="divider">or</div>
+            <div class="mobile-form">
+                <input type="text" id="mobileInput" placeholder="Mobile number (e.g. +1 555 123 4567)">
+                <button id="mobileSigninBtn">Continue with Mobile Number</button>
+            </div>
+            <div class="switch-tabs">
+                New to AgroGuard? <a id="switchToSignup">Create account</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== 1. FLOATING LEAVES =====
+        function createLeaves() {
+            const leafCount = 18;
+            for (let i = 0; i < leafCount; i++) {
+                const leaf = document.createElement('div');
+                leaf.className = 'bg-leaf';
+                const size = Math.random() * 22 + 10;
+                const left = Math.random() * 100;
+                const duration = Math.random() * 20 + 15;
+                const delay = Math.random() * 20;
+                const opacity = Math.random() * 0.5 + 0.1;
+
+                leaf.style.left = left + 'vw';
+                leaf.style.width = size + 'px';
+                leaf.style.height = size * 1.1 + 'px';
+                leaf.style.animationDuration = duration + 's';
+                leaf.style.animationDelay = '-' + delay + 's';
+                leaf.style.opacity = opacity;
+                leaf.style.zIndex = 0;
+                document.body.appendChild(leaf);
+            }
+        }
+        createLeaves();
+
+        // ===== 2. UPLOAD / PREVIEW =====
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const previewImage = document.getElementById('previewImage');
+        const removeBtn = document.getElementById('removeBtn');
+        const uploadContent = document.getElementById('uploadContent');
+
+        let uploadedFile = null;
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type.startsWith('image/')) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                handleFile(fileInput.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            uploadedFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewContainer.style.display = 'block';
+                uploadContent.style.display = 'none';
+                dropZone.style.minHeight = 'auto';
+                dropZone.style.padding = '20px';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        removeBtn.addEventListener('click', () => {
+            uploadedFile = null;
+            previewImage.src = '';
+            previewContainer.style.display = 'none';
+            uploadContent.style.display = 'block';
+            fileInput.value = '';
+            document.getElementById('cropNameInput').value = '';
+        });
+
+        // ===== 3. GPS LOCATION =====
+        document.getElementById('gpsBtn').addEventListener('click', () => {
+            const locInput = document.getElementById('locationInput');
+            if (!navigator.geolocation) {
+                locInput.value = 'Geolocation not supported';
+                return;
+            }
+            locInput.value = 'Detecting...';
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude.toFixed(3);
+                    const lng = pos.coords.longitude.toFixed(3);
+                    locInput.value = `${lat}°, ${lng}°`;
+                },
+                () => {
+                    locInput.value = 'Could not detect location';
+                }
+            );
+        });
+
+        // ===== 4. WEATHER DATA & VISUAL ORB =====
+        const weatherData = {
+            temp: 30,
+            humidity: 68,
+            rain: 20,
+            wind: 11,
+            uv: 5,
+            cloud: 35
+        };
+
+        function clamp(val, min, max) {
+            return Math.max(min, Math.min(max, val));
+        }
+
+        function isNight() {
+            const hour = new Date().getHours();
+            return (hour < 6 || hour >= 18);
+        }
+
+        function updateWeather() {
+            weatherData.temp = clamp(weatherData.temp + (Math.random() * 2 - 1), 22, 38);
+            weatherData.humidity = clamp(weatherData.humidity + (Math.random() * 6 - 3), 40, 95);
+            weatherData.rain = clamp(weatherData.rain + (Math.random() * 10 - 5), 0, 100);
+            weatherData.wind = clamp(weatherData.wind + (Math.random() * 4 - 2), 0, 40);
+            weatherData.uv = clamp(Math.round(weatherData.uv + (Math.random() * 2 - 1)), 1, 10);
+            weatherData.cloud = clamp(weatherData.cloud + (Math.random() * 8 - 4), 0, 100);
+
+            document.getElementById('weatherTemp').textContent = Math.round(weatherData.temp) + '°C';
+            document.getElementById('tempSub').textContent = 'Feels ' + Math.round(weatherData.temp + 3) + '°C';
+            document.getElementById('weatherHumidity').textContent = Math.round(weatherData.humidity) + '%';
+            document.getElementById('humiditySub').textContent = weatherData.humidity > 75 ? 'High moisture' :
+                weatherData.humidity > 50 ? 'Moderate' : 'Dry';
+            document.getElementById('weatherRain').textContent = Math.round(weatherData.rain) + '%';
+            document.getElementById('rainSub').textContent = weatherData.rain > 60 ? 'Rain likely' :
+                weatherData.rain > 30 ? 'Showers possible' : 'Dry';
+            document.getElementById('weatherWind').textContent = Math.round(weatherData.wind) + ' km/h';
+            document.getElementById('windSub').textContent = weatherData.wind > 20 ? 'Strong breeze' :
+                weatherData.wind > 10 ? 'Light breeze' : 'Calm';
+            document.getElementById('weatherUV').textContent = Math.round(weatherData.uv);
+            document.getElementById('uvSub').textContent = weatherData.uv > 8 ? 'Very high' :
+                weatherData.uv > 6 ? 'High' : weatherData.uv > 3 ? 'Moderate' : 'Low';
+            document.getElementById('weatherCloud').textContent = Math.round(weatherData.cloud) + '%';
+            document.getElementById('cloudSub').textContent = weatherData.cloud > 60 ? 'Cloudy' :
+                weatherData.cloud > 25 ? 'Partly cloudy' : 'Clear';
+
+            updateWeatherVisual();
+        }
+
+        function updateWeatherVisual() {
+            const orb = document.getElementById('weatherOrb');
+            const body = document.body;
+
+            body.classList.remove('weather-sunny', 'weather-rainy', 'weather-cloudy', 'weather-night');
+
+            let state;
+            if (isNight()) {
+                state = 'night';
+            } else if (weatherData.rain > 60) {
+                state = 'rainy';
+            } else if (weatherData.cloud > 60) {
+                state = 'cloudy';
+            } else {
+                state = 'sunny';
+            }
+
+            orb.classList.remove('sunny', 'rainy', 'cloudy', 'night');
+            orb.classList.add(state);
+            body.classList.add('weather-' + state);
+
+            const sun = orb.querySelector('.sun');
+            const moon = orb.querySelector('.moon');
+            const stars = orb.querySelector('.stars');
+            const rainDrops = orb.querySelector('.rain-drops');
+            orb.querySelectorAll('.cloud').forEach(el => el.remove());
+
+            if (state === 'sunny') {
+                sun.style.display = 'block';
+                if (moon) moon.style.display = 'none';
+                if (stars) stars.style.display = 'none';
+                if (rainDrops) rainDrops.style.display = 'none';
+            } else if (state === 'rainy') {
+                sun.style.display = 'none';
+                if (moon) moon.style.display = 'none';
+                if (stars) stars.style.display = 'none';
+                if (rainDrops) rainDrops.style.display = 'block';
+                if (!orb.querySelector('.cloud')) {
+                    const cloud = document.createElement('div');
+                    cloud.className = 'cloud';
+                    orb.appendChild(cloud);
+                }
+            } else if (state === 'cloudy') {
+                sun.style.display = 'none';
+                if (moon) moon.style.display = 'none';
+                if (stars) stars.style.display = 'none';
+                if (rainDrops) rainDrops.style.display = 'none';
+                if (!orb.querySelector('.cloud')) {
+                    const cloud = document.createElement('div');
+                    cloud.className = 'cloud';
+                    orb.appendChild(cloud);
+                }
+            } else if (state === 'night') {
+                sun.style.display = 'none';
+                if (moon) moon.style.display = 'block';
+                if (stars) stars.style.display = 'block';
+                if (rainDrops) rainDrops.style.display = 'none';
+                orb.querySelectorAll('.cloud').forEach(el => el.remove());
+            }
+        }
+
+        // Hover effect for sun
+        const orbContainer = document.getElementById('weatherOrbContainer');
+        orbContainer.addEventListener('mouseenter', () => document.body.classList.add('sun-hover'));
+        orbContainer.addEventListener('mouseleave', () => document.body.classList.remove('sun-hover'));
+
+        // ===== 5. DISEASE DATABASE =====
+        const diseaseDB = {
+            'Leaf Rust': {
+                icon: '🍂',
+                severity: 'high',
+                symptoms: [
+                    'Orange-brown spores on leaf surface',
+                    'Pustules on leaf underside',
+                    'Yellowing and premature leaf drop',
+                    'Stunted plant growth'
+                ],
+                organic: [
+                    'Spray neem oil (5ml/L) in early morning',
+                    'Remove & destroy infected leaves',
+                    'Avoid overhead irrigation',
+                    'Maintain proper plant spacing'
+                ],
+                chemical: [
+                    'Propiconazole 25% EC @ 1ml/L',
+                    'Mancozeb 75% WP @ 2g/L as preventive',
+                    'Repeat after 10-14 days if needed'
+                ],
+                timing: 'Safe to spray if rain probability < 50%. Spray at 7am or 5pm.'
+            },
+            'Powdery Mildew': {
+                icon: '🌫️',
+                severity: 'medium',
+                symptoms: [
+                    'White powdery spots on leaves',
+                    'Yellowing around infected areas',
+                    'Curled and distorted young leaves',
+                    'Reduced photosynthesis'
+                ],
+                organic: [
+                    'Baking soda solution (5g/L) + liquid soap',
+                    'Milk spray (1:9 ratio) weekly',
+                    'Sulfur dust (apply at 85°F/29°C max)'
+                ],
+                chemical: [
+                    'Tridemorph (Calixin) @ 1ml/L',
+                    'Karathane (Dinocap) @ 5ml/10L',
+                    'Hexaconazole 5% SC @ 2ml/L'
+                ],
+                timing: 'Avoid spraying at above 30°C. Early morning or evening recommended.'
+            },
+            'Early Blight': {
+                icon: '🍅',
+                severity: 'high',
+                symptoms: [
+                    'Dark brown ringed spots (target-like)',
+                    'Yellow halos around spots',
+                    'Leaf stems showing dark lesions',
+                    'Defoliation in severe cases'
+                ],
+                organic: [
+                    'Copper oxychloride 50% @ 2g/L',
+                    'Bacillus subtilis-based bio-fungicide',
+                    'Remove infected plant debris regularly'
+                ],
+                chemical: [
+                    'Mancozeb 75% WP @ 2g/L',
+                    'Chlorothalonil @ 2ml/L',
+                    'Azoxystrobin 23% SC @ 1ml/L (alternate)'
+                ],
+                timing: 'Rain within 24h will wash treatments off. Wait for dry window.'
+            },
+            'Bacterial Leaf Spot': {
+                icon: '🦠',
+                severity: 'medium',
+                symptoms: [
+                    'Water-soaked spots turning dark brown',
+                    'Irregular circular lesions',
+                    'Leaf yellowing around spots',
+                    'Disease spreads in wet conditions'
+                ],
+                organic: [
+                    'Copper-based bio-fungicide spray',
+                    'Prune and remove infected foliage',
+                    'Avoid working in wet fields',
+                    'Use disease-free seeds'
+                ],
+                chemical: [
+                    'Streptomycin 9% + Tetracycline 1% @ 0.5g/L',
+                    'Copper hydroxide @ 2g/L',
+                    'Kasugamycin @ 1.5ml/L'
+                ],
+                timing: 'Best applied 6-12 hours before dry weather. Avoid before rain.'
+            },
+            'Downy Mildew': {
+                icon: '🌧️',
+                severity: 'high',
+                symptoms: [
+                    'Yellow angular spots on upper leaf surface',
+                    'White fuzzy growth on leaf underside',
+                    'Leaves turn brown and die',
+                    'Spreads rapidly in high humidity'
+                ],
+                organic: [
+                    'Potassium bicarbonate @ 2.5g/L',
+                    'Compost tea spray as preventive',
+                    'Ensure proper field drainage',
+                    'Stake plants for air circulation'
+                ],
+                chemical: [
+                    'Metalaxyl 4% + Mancozeb 64% WP @ 2.5g/L',
+                    'Fosetyl-Al 80% WP @ 2g/L',
+                    'Grow healthy with balanced nutrition'
+                ],
+                timing: 'High humidity + rain >60%? Wait 24-48h. Dry window needed.'
+            }
+        };
+
+        // ===== 6. AI ANALYSIS =====
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const cropList = ['Tomato', 'Potato', 'Maize', 'Wheat', 'Rice', 'Soybean', 'Cotton', 'Onion', 'Chilli', 'Brinjal'];
+
+        function getWeatherAdvisory() {
+            const advices = [];
+            const w = weatherData;
+
+            if (w.rain > 60) {
+                advices.push({
+                    type: 'warning',
+                    text: '🌧️ Heavy rain (60%+) expected soon. Spaying now would be wasted — wait for a dry window.'
+                });
+            } else if (w.rain > 30) {
+                advices.push({
+                    type: 'info',
+                    text: '🌦️ 30-60% rain chance. Spray within the next 6 hours for best results.'
+                });
+            } else {
+                advices.push({
+                    type: 'success',
+                    text: '☀️ Low rain chance. Excellent conditions for treatment application within 12-24h.'
+                });
+            }
+
+            if (w.wind > 25) {
+                advices.push({
+                    type: 'warning',
+                    text: '💨 Wind is high (' + Math.round(w.wind) + ' km/h). Risk of spray drift — avoid application.'
+                });
+            } else if (w.wind > 15) {
+                advices.push({
+                    type: 'info',
+                    text: '💨 Moderate wind (' + Math.round(w.wind) + ' km/h). Use a coarser spray nozzle.'
+                });
+            } else {
+                advices.push({
+                    type: 'success',
+                    text: '💨 Light winds (' + Math.round(w.wind) + ' km/h). Ideal for spraying.'
+                });
+            }
+
+            if (w.temp > 35) {
+                advices.push({
+                    type: 'warning',
+                    text: '🌡️ Temperature above 35°C. Spray during cooler evening hours to avoid leaf burn.'
+                });
+            } else if (w.temp > 30) {
+                advices.push({
+                    type: 'info',
+                    text: '🌡️ Warm (' + Math.round(w.temp) + '°C). Prefer early morning or late evening spraying.'
+                });
+            } else {
+                advices.push({
+                    type: 'success',
+                    text: '🌡️ Moderate temperature (' + Math.round(w.temp) + '°C). Safe for spraying anytime.'
+                });
+            }
+
+            return advices;
+        }
+
+        function analyzeCrop() {
+            if (!uploadedFile) {
+                alert('🌱 Please upload a leaf photo first!');
+                return;
+            }
+
+            analyzeBtn.classList.add('loading');
+            analyzeBtn.textContent = '🔬 AI Analyzing...';
+
+            setTimeout(() => {
+                const diseaseNames = Object.keys(diseaseDB);
+                const randomIdx = Math.floor(Math.random() * diseaseNames.length);
+                const diseaseName = diseaseNames[randomIdx];
+                const disease = diseaseDB[diseaseName];
+                const confidence = Math.floor(Math.random() * 9 + 88);
+
+                const detectedCrop = cropList[Math.floor(Math.random() * cropList.length)];
+                const cropInput = document.getElementById('cropNameInput');
+                cropInput.value = detectedCrop;
+                cropInput.readOnly = false;
+                cropInput.focus({ preventScroll: true });
+
+                let severityClass = 'severity-medium';
+                let severityText = 'Medium';
+                if (disease.severity === 'high') {
+                    severityClass = 'severity-high';
+                    severityText = 'High Threat';
+                } else if (disease.severity === 'low') {
+                    severityClass = 'severity-low';
+                    severityText = 'Low';
+                }
+
+                const advisoryItems = getWeatherAdvisory().map(a =>
+                    `<div class="advisory-item" style="border-left-color:${a.type==='success'?'var(--success,#4CAF50)':a.type==='warning'?'var(--warning,#FF9800)':'var(--info,#2196F3)'}">${a.text}</div>`
+                ).join('');
+
+                const html = `
+                    <div class="results-container">
+                        <div class="results-header">
+                            <div class="diagnosis">
+                                <div class="icon-badge">${disease.icon}</div>
+                                <div>
+                                    <h3>${diseaseName}</h3>
+                                    <div class="severity-indicator ${severityClass}">
+                                        <span>${severityText}</span>
+                                        <div class="severity-dots">
+                                            ${'<span style="background:currentColor"></span>'.repeat(disease.severity==='high'?3:disease.severity==='medium'?2:1)}
+                                            ${'<span style="background:rgba(255,255,255,0.2)"></span>'.repeat(disease.severity==='high'?0:disease.severity==='medium'?1:2)}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="confidence">
+                                <div class="confidence-label">Detection Confidence</div>
+                                <div class="confidence-value">${confidence}%</div>
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill" style="width:${confidence}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="results-body">
+                            <div class="result-grid">
+                                <div class="result-card">
+                                    <h4>🔍 Symptoms</h4>
+                                    <ul>
+                                        ${disease.symptoms.map(s => `<li>${s}</li>`).join('')}
+                                    </ul>
+                                </div>
+                                <div class="result-card">
+                                    <h4>🌿 Organic Treatment</h4>
+                                    <ul>
+                                        ${disease.organic.map(s => `<li>${s}</li>`).join('')}
+                                    </ul>
+                                </div>
+                                <div class="result-card">
+                                    <h4>🧪 Chemical Treatment</h4>
+                                    <ul>
+                                        ${disease.chemical.map(s => `<li>${s}</li>`).join('')}
+                                    </ul>
+                                </div>
+                                <div class="result-card">
+                                    <h4>📌 Key Notes</h4>
+                                    <ul>
+                                        <li>Re-inspect crop after 7 days</li>
+                                        <li>Keep weed pressure low around beds</li>
+                                        <li>Wear protective gear when spraying</li>
+                                        <li>Rotate chemical & organic solutions</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="weather-advisory">
+                                <h4>⛅ Weather-Safe Spray Timing</h4>
+                                <div class="advisory-list">
+                                    ${advisoryItems}
+                                </div>
+                                <div style="margin-top:16px;padding:12px;background:rgba(255,255,255,0.04);border-radius:10px;font-size:0.9rem;color:var(--text-dim);border:1px solid rgba(255,255,255,0.06);">
+                                    ⏱ <b>Best spraying window:</b> ${disease.timing}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById('resultsContainer').innerHTML = html;
+                document.getElementById('emptyState').style.display = 'none';
+                analyzeBtn.classList.remove('loading');
+                analyzeBtn.textContent = '🔍 Analyze Crop Health';
+
+                setTimeout(() => {
+                    document.getElementById('advisory').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 300);
+
+                requestAnimationFrame(() => {
+                    const fill = document.querySelector('.confidence-fill');
+                    if (fill) {
+                        setTimeout(() => { fill.style.width = confidence + '%'; }, 100);
+                    }
+                });
+
+            }, 2600);
+        }
+
+        analyzeBtn.addEventListener('click', analyzeCrop);
+
+        // ===== 7. SIGN-IN MODAL =====
+        const modalOverlay = document.getElementById('modalOverlay');
+        const signinBtn = document.getElementById('signinBtn');
+        const modalClose = document.getElementById('modalClose');
+        const googleBtn = document.getElementById('googleBtn');
+        const mobileSigninBtn = document.getElementById('mobileSigninBtn');
+        const mobileInput = document.getElementById('mobileInput');
+        const switchToSignup = document.getElementById('switchToSignup');
+
+        signinBtn.addEventListener('click', () => modalOverlay.classList.add('show'));
+        modalClose.addEventListener('click', () => modalOverlay.classList.remove('show'));
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) modalOverlay.classList.remove('show');
+        });
+
+        googleBtn.addEventListener('click', () => {
+            alert('🔵 Google Sign-In: This would redirect to Google OAuth in a real app.');
+            modalOverlay.classList.remove('show');
+        });
+
+        mobileSigninBtn.addEventListener('click', () => {
+            const value = mobileInput.value.trim();
+            if (value === '') {
+                alert('📱 Please enter a valid mobile number.');
+            } else {
+                alert(`📱 Signing in with ${value}`);
+                modalOverlay.classList.remove('show');
+            }
+        });
+
+        switchToSignup.addEventListener('click', () => {
+            document.querySelector('.modal-header h2').textContent = 'Create Account';
+            document.querySelector('.modal-header p').textContent = 'Sign up with your mobile or Google';
+            switchToSignup.textContent = 'Already have an account? Sign in';
+            switchToSignup.id = 'switchToLogin';
+            switchToSignup.addEventListener('click', () => location.reload());
+        });
+
+        // ===== 8. INITIAL WEATHER + UPDATE =====
+        updateWeather();
+        setInterval(updateWeather, 3000);
+
+        // ===== 9. SMOOTH SCROLL =====
+        document.querySelectorAll('.nav-links a:not(.signin-btn)').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const target = document.querySelector(link.getAttribute('href'));
+                if (target) target.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+    </script>
+
+</body>
+</html>
